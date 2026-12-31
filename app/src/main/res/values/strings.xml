@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">RoastLink</string>
+    <string name="nav_monitor">即時監控</string>
+    <string name="nav_recipes">曲線配方</string>
+    <string name="nav_history">烘焙紀錄</string>
+    <string name="nav_connection">連線設定</string>
+    <string name="status_connected">已連線</string>
+    <string name="status_connecting">連線中</string>
+    <string name="status_disconnected">未連線</string>
+    <string name="status_error">連線異常</string>
+    <string name="status_sim_mode">示範模式</string>
+    <string name="fault_vfd_banner">警告：變頻器異常，請立即停機檢查設備</string>
+    <string name="cmd_auto_start">自動開始</string>
+    <string name="cmd_auto_stop">自動停止</string>
+    <string name="cmd_manual_start">手動開始</string>
+    <string name="cmd_manual_stop">手動停止</string>
+    <string name="cmd_drop_start">下豆開始</string>
+    <string name="event_yellowing">轉黃</string>
+    <string name="event_first_crack">一爆</string>
+    <string name="event_drop">下豆</string>
+</resources>

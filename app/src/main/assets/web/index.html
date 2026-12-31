@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0E12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RoastLink" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>RoastLink 網頁控制</title>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Status Header -->
+    <header class="status-header">
+      <div class="brand-group">
+        <span id="statusDot" class="brand-dot"></span>
+        <span class="brand-title">RoastLink Web</span>
+        <span id="backendBadge" class="card-subtitle mono">偵測中…</span>
+      </div>
+      <button id="statusPill" class="status-pill" type="button">
+        <span id="statusText">未連線</span>
+      </button>
+    </header>
+
+    <!-- Toast Feedback -->
+    <div id="feedbackToast" class="feedback-toast" role="status" aria-live="polite"></div>
+
+    <!-- Main Tab Panels -->
+    <main class="workspace">
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div id="vfdFaultBanner" class="alert-banner hidden">
+          ⚠️ 警告：變頻器異常，請立即停機檢查設備！
+        </div>
+
+        <div class="cockpit-grid">
+          <!-- Left: Telemetry + Curve + Milestones -->
+          <div class="cockpit-left">
+            <div class="card telemetry-strip">
+              <div class="bt-readout">
+                <span id="btValue" class="bt-value">--.-</span>
+                <span class="bt-unit">°C</span>
+              </div>
+              <div class="mini-stats">
+                <div class="mini-stat">
+                  <span class="mini-stat-label">升溫率</span>
+                  <span id="statRor" class="mini-stat-value text-green">--.-°</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">目標溫</span>
+                  <span id="statSv" class="mini-stat-value text-cyan">--°</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">風量</span>
+                  <span id="statAir" class="mini-stat-value">--%</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">時間</span>
+                  <span id="statTime" class="mini-stat-value text-yellow">--:--</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">發展率</span>
+                  <span id="statDtr" class="mini-stat-value text-muted">--.-%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card chart-card">
+              <div class="chart-legend">
+                <div class="legend-items">
+                  <span class="legend-item"><span class="legend-dot" style="background:#FF8A00"></span>豆溫 BT</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:#00D1FF"></span>目標 SV</span>
+                  <span class="legend-item"><span class="legend-dot" style="background:rgba(255,214,0,0.6)"></span>配方目標</span>
+                </div>
+                <span id="chartPointCount" class="mono text-muted">0 點</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="liveChartCanvas"></canvas>
+              </div>
+            </div>
+
+            <div class="milestone-bar">
+              <button id="btnMarkYellow" class="event-chip yellow" type="button">
+                <span class="chip-top"><span class="chip-dot" style="background:#FFD600"></span>轉黃</span>
+                <span id="valYellow" class="chip-val">點擊標記</span>
+              </button>
+              <button id="btnMarkFc" class="event-chip fc" type="button">
+                <span class="chip-top"><span class="chip-dot" style="background:#FF6D00"></span>一爆</span>
+                <span id="valFc" class="chip-val">點擊標記</span>
+              </button>
+              <button id="btnMarkDrop" class="event-chip drop" type="button">
+                <span class="chip-top"><span class="chip-dot" style="background:#00D1FF"></span>下豆</span>
+                <span id="valDrop" class="chip-val">點擊標記</span>
+              </button>
+              <button id="btnSaveBatch" class="icon-action-btn save" type="button" title="儲存烘焙紀錄">💾</button>
+              <button id="btnClearChart" class="icon-action-btn" type="button" title="重設曲線與標記">↺</button>
+            </div>
+          </div>
+
+          <!-- Right: Mode Switcher + LEDs + Controls -->
+          <div class="cockpit-right">
+            <div class="mode-switcher">
+              <button id="btnModeManual" class="mode-tab active" type="button">手動模式</button>
+              <button id="btnModeAuto" class="mode-tab" type="button">自動模式</button>
+            </div>
+
+            <button id="connectPrompt" class="connect-prompt" type="button">
+              尚未連線：點此前往「連線設定」連線烘豆機或開啟示範模式
+            </button>
+
+            <div class="led-row">
+              <div id="ledRoasting" class="led-pill"><span class="led-bulb"></span>烘焙中</div>
+              <div id="ledDropping" class="led-pill"><span class="led-bulb"></span>下豆中</div>
+              <div id="ledFault" class="led-pill"><span class="led-bulb"></span>異常</div>
+            </div>
+
+            <!-- Manual Mode Panel -->
+            <div id="manualPane" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="card elevated">
+                <div class="card-header">
+                  <h3 class="card-title">手動模式操作</h3>
+                  <span id="manualLockLabel" class="card-subtitle">獨立手動控制</span>
+                </div>
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <button id="btnManualStart" class="btn primary" type="button">▶ 手動開始</button>
+                  <button id="btnManualStop" class="btn danger" type="button">■ 手動停止</button>
+                </div>
+                <button id="btnManualDropStart" class="btn cyan full" type="button">↓ 下豆開始 (40ms 脈衝)</button>
+              </div>
+
+              <div class="card">
+                <!-- Manual SV -->
+                <div class="channel-block">
+                  <div class="channel-top">
+                    <div class="channel-title">
+                      <span class="text-amber">目標溫度 SV</span>
+                      <span id="readbackSv" class="channel-readback">現行 --</span>
+                    </div>
+                    <button id="badgeSvDraft" class="value-badge amber" type="button">190°C</button>
+                  </div>
+                  <input id="sliderSv" class="hmi-slider amber" type="range" min="0" max="250" value="190" />
+                  <div class="stepper-row">
+                    <button class="step-btn" data-target="sv" data-delta="-5" type="button">-5</button>
+                    <button class="step-btn" data-target="sv" data-delta="-1" type="button">-1</button>
+                    <button class="step-btn" data-target="sv" data-delta="1" type="button">+1</button>
+                    <button class="step-btn" data-target="sv" data-delta="5" type="button">+5</button>
+                    <button id="btnApplySv" class="btn primary apply-btn" type="button">套用</button>
+                  </div>
+                </div>
+
+                <div class="channel-divider"></div>
+
+                <!-- Manual AIR -->
+                <div class="channel-block">
+                  <div class="channel-top">
+                    <div class="channel-title">
+                      <span class="text-cyan">風量調整 AIR</span>
+                      <span id="readbackAir" class="channel-readback">現行 --</span>
+                    </div>
+                    <button id="badgeAirDraft" class="value-badge cyan" type="button">50%</button>
+                  </div>
+                  <input id="sliderAir" class="hmi-slider cyan" type="range" min="0" max="100" value="50" />
+                  <div class="stepper-row">
+                    <button class="step-btn" data-target="air" data-delta="-5" type="button">-5</button>
+                    <button class="step-btn" data-target="air" data-delta="-1" type="button">-1</button>
+                    <button class="step-btn" data-target="air" data-delta="1" type="button">+1</button>
+                    <button class="step-btn" data-target="air" data-delta="5" type="button">+5</button>
+                    <button id="btnApplyAir" class="btn cyan apply-btn" type="button">套用</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto Mode Panel -->
+            <div id="autoPane" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="card elevated">
+                <div class="card-header">
+                  <h3 class="card-title">自動模式操作</h3>
+                  <span id="autoLockLabel" class="card-subtitle">依平滑配方執行</span>
+                </div>
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <button id="btnAutoStart" class="btn primary" type="button">▶ 自動開始</button>
+                  <button id="btnAutoStop" class="btn danger" type="button">■ 自動停止</button>
+                </div>
+                <button id="btnAutoDropStart" class="btn cyan full" type="button">↓ 下豆開始 (40ms 脈衝)</button>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3 id="autoRecipeName" class="card-title">目前配方：中焙範本</h3>
+                    <span id="autoRecipeTotal" class="card-subtitle">總時長 --:--</span>
+                  </div>
+                  <button id="btnGotoRecipes" class="btn outline sm" type="button">編輯配方</button>
+                </div>
+                <div class="progress-track">
+                  <div id="autoProgressFill" class="progress-fill"></div>
+                </div>
+                <div class="auto-metrics">
+                  <div class="metric-box">
+                    <div class="m-label">目前步驟</div>
+                    <div id="autoStepNo" class="m-val">--</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="m-label">平滑目標 SV</div>
+                    <div id="autoTargetSv" class="m-val text-amber">--°C</div>
+                  </div>
+                  <div class="metric-box">
+                    <div class="m-label">步驟風量</div>
+                    <div id="autoTargetAir" class="m-val text-cyan">--%</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: RECIPES ==================== -->
+      <section id="tab-recipes" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">配方範本</h3>
+            <button id="btnNewRecipe" class="btn outline sm" type="button">＋ 新增</button>
+          </div>
+          <div id="recipePills" class="recipe-pills"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">配方曲線預覽</h3>
+            <span id="recipeSummaryLabel" class="card-subtitle mono">總計 00:00</span>
+          </div>
+          <div class="chart-wrap compact">
+            <canvas id="recipePreviewCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="two-col">
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="recipeNameInput">配方名稱</label>
+              <input id="recipeNameInput" class="text-input" type="text" placeholder="輸入配方名稱" />
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="dropAirInput">下豆風量 % (4106)</label>
+              <div style="display:flex;gap:6px;">
+                <input id="dropAirInput" class="text-input mono" type="number" min="0" max="100" value="80" />
+                <button id="btnApplyDropAir" class="btn cyan sm" type="button" style="white-space:nowrap;">套用</button>
+              </div>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button id="btnSaveRecipe" class="btn green" type="button">儲存配方</button>
+            <button id="btnDeleteRecipe" class="btn outline-danger" type="button">刪除配方</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px;">
+            <button id="btnSyncRecipe" class="btn primary" type="button">↑ 寫入 PLC (6096)</button>
+            <button id="btnReadRecipe" class="btn outline" type="button">↓ 從 PLC 讀回</button>
+          </div>
+        </div>
+
+        <div class="card" style="overflow-x:auto;">
+          <table class="recipe-table">
+            <thead>
+              <tr>
+                <th>步驟</th>
+                <th>SV (°C)</th>
+                <th>時間 (秒)</th>
+                <th>風量 (%)</th>
+                <th>斜率</th>
+              </tr>
+            </thead>
+            <tbody id="recipeStepsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: HISTORY ==================== -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">連線品質與紀錄摘要</h3>
+            <button id="btnExportBatches" class="btn outline sm" type="button">匯出 JSON</button>
+          </div>
+          <div class="auto-metrics">
+            <div class="metric-box">
+              <div class="m-label">累計紀錄</div>
+              <div id="histBatchCount" class="m-val text-amber">0 批</div>
+            </div>
+            <div class="metric-box">
+              <div class="m-label">即時回應</div>
+              <div id="histLastRtt" class="m-val text-cyan">0 ms</div>
+            </div>
+            <div class="metric-box">
+              <div class="m-label">平均延遲</div>
+              <div id="histAvgRtt" class="m-val text-green">0 ms</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="batchListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <!-- ==================== TAB 4: CONNECTION ==================== -->
+      <section id="tab-connection" class="tab-panel">
+        <div id="connErrorBanner" class="alert-banner hidden"></div>
+
+        <div id="pwaInstallCard" class="card">
+          <div class="switch-row">
+            <div>
+              <h3 class="card-title">📲 放到手機桌面（免裝 APK）</h3>
+              <p id="pwaInstallHint" class="card-subtitle" style="margin:4px 0 0;">
+                可將本網頁直接加入 iPhone / Android 主畫面，全螢幕操作就像原生 App。
+              </p>
+            </div>
+            <button id="btnInstallPwa" class="btn primary sm hidden" type="button" style="white-space:nowrap;">加入桌面</button>
+          </div>
+          <p class="card-subtitle" style="margin:8px 0 0;line-height:1.45;">
+            iPhone Safari：點底部「分享」→「加入主畫面」。<br />
+            Android Chrome：點右上「⋮」→「加到主畫面 / 安裝應用程式」。
+          </p>
+        </div>
+
+        <div class="card elevated">
+          <div class="card-header">
+            <h3 class="card-title">烘豆機 PLC 連線設定</h3>
+            <span id="bridgeTypeLabel" class="card-subtitle mono">模式</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inputIp">PLC IP 位址 (Modbus TCP)</label>
+            <input id="inputIp" class="text-input mono" type="text" placeholder="192.168.1.100" />
+          </div>
+          <div class="two-col">
+            <div class="field-group">
+              <label class="field-label" for="inputPort">連接埠 (預設 502)</label>
+              <input id="inputPort" class="text-input mono" type="number" min="1" max="65535" value="502" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="inputUnitId">站號 Unit ID</label>
+              <input id="inputUnitId" class="text-input mono" type="number" min="0" max="247" value="1" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inputBridgeUrl">遠端橋接伺服器網址（選填，留空則自動偵測同源伺服器）</label>
+            <input id="inputBridgeUrl" class="text-input mono" type="url" placeholder="例：http://192.168.1.50:8080" />
+          </div>
+          <div class="btn-row">
+            <button id="btnSaveConfig" class="btn outline" type="button">儲存設定</button>
+            <button id="btnConnectToggle" class="btn primary" type="button">連線烘豆機</button>
+          </div>
+        </div>
+
+        <div id="simCard" class="card">
+          <div class="switch-row">
+            <div>
+              <h3 class="card-title">示範模式（離線演練）</h3>
+              <p class="card-subtitle" style="margin:4px 0 0;">
+                未連接實體烘豆機時，可開啟此模式演練曲線記錄、轉黃、一爆與下豆標記流程。
+              </p>
+            </div>
+            <label class="switch">
+              <input id="toggleSimMode" type="checkbox" />
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+          <div id="simFaultWrap" class="hidden" style="margin-top:10px;">
+            <button id="btnToggleFault" class="btn outline-danger sm" type="button">演練變頻器異常警示</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">通訊診斷封包紀錄</h3>
+            <span id="diagTxRx" class="card-subtitle mono">TX 0 / RX 0 / ERR 0</span>
+          </div>
+          <div id="packetLogList" class="packet-list">
+            <div class="text-muted" style="padding:10px;text-align:center;">尚無通訊封包</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="主選單">
+      <button class="nav-btn active" data-tab="dashboard" type="button">
+        <span class="nav-icon">🔥</span>
+        <span>即時監控</span>
+      </button>
+      <button class="nav-btn" data-tab="recipes" type="button">
+        <span class="nav-icon">📈</span>
+        <span>曲線配方</span>
+      </button>
+      <button class="nav-btn" data-tab="history" type="button">
+        <span class="nav-icon">📋</span>
+        <span>烘焙紀錄</span>
+      </button>
+      <button class="nav-btn" data-tab="connection" type="button">
+        <span class="nav-icon">⚙️</span>
+        <span>連線設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Confirmation / Input Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle" class="modal-title">確認</h3>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalInputWrap" class="field-group hidden">
+        <input id="modalInput" class="text-input" type="text" />
+      </div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn outline sm" type="button">取消</button>
+        <button id="modalConfirm" class="btn primary sm" type="button">確認執行</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

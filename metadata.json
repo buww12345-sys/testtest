@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix RoastLink",
+  "description": "深色工業風咖啡烘焙機行動端 Modbus TCP 控制介面，支援即時輪詢、40ms 復歸脈衝控制、手動 SV/AIR 覆寫與 10 步配方同步。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

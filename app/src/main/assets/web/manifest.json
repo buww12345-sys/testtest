@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "RoastLink 網頁控制",
+  "short_name": "RoastLink",
+  "description": "免安裝 APK 的咖啡烘焙機手機網頁控制介面 (PWA)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B0E12",
+  "theme_color": "#0B0E12",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
